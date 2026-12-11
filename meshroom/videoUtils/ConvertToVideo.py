@@ -5,13 +5,13 @@ from meshroom.core.desc.validators import success, error
 
 
 class ConvertToVideo(desc.CommandLineNode):
-    category = "Video Utils"
-    documentation = """This node converts an input sequence of images or a video into a video that may or may not be compressed with the specified characteristics using FFMPEG."""
+    """This node converts an input sequence of images or a video into a video that may or may not be compressed with the specified characteristics using FFMPEG."""
+
+    category = "Video"
 
     inputs = [
         desc.File(
             name="inputFiles",
-            label="Input Files",
             description="Input images or video to convert into a compressed video, with or without a pattern.",
             value="",
         ),
@@ -23,7 +23,6 @@ class ConvertToVideo(desc.CommandLineNode):
         ),
         desc.ChoiceParam(
             name="inputExtension",
-            label="Input Extension",
             description="Extension of the input images. This will be used to determine which images are to be used if \n"
                         "a directory is provided as the input. If \"\" is selected, the provided input will be used as such.",
             values=["", "jpg", "jpeg", "png", "exr"],
@@ -33,12 +32,10 @@ class ConvertToVideo(desc.CommandLineNode):
         ),
         desc.GroupAttribute(
             name="compressionOptions",
-            label="Compression Options",
             description="Compression settings.",
             items=[
                 desc.ChoiceParam(
                     name="compressionType",
-                    label="Compression Type",
                     description="Type of the compression to apply. Compressing will reduce the size of the output video but might \n"
                                 "degrade its quality.\n"
                                 " - none: No compression will be applied\n"
@@ -63,7 +60,6 @@ class ConvertToVideo(desc.CommandLineNode):
         ),
         desc.StringParam(
             name="outputName",
-            label="Output Name",
             description="Filename of the output video.",
             value="output.mp4",
             invalidate=False,
@@ -97,7 +93,6 @@ class ConvertToVideo(desc.CommandLineNode):
                         ),
                         desc.StringParam(
                             name="outputSize",
-                            label="Output Size",
                             description="Size of the output video, written as \"width:height\" (e.g. 320:200). Setting either width or height to -1 will preserve the aspect ratio.\n"
                                         "Setting the size to \"-1:-1\" means no rescale will be applied.",
                             value="-1:-1",
@@ -119,7 +114,6 @@ class ConvertToVideo(desc.CommandLineNode):
                         ),
                         desc.IntParam(
                             name="framerate",
-                            label="Framerate",
                             description="Framerate for the output video.",
                             value=24,
                             range=(1, 100, 1),
@@ -134,8 +128,7 @@ class ConvertToVideo(desc.CommandLineNode):
 
     outputs = [
         desc.File(
-            name='outputVideo',
-            label='Output Video',
+            name="outputVideo",
             description="Generated video.",
             value="{nodeCacheFolder}/{outputNameValue}",
         )

@@ -4,8 +4,9 @@ from meshroom.core import desc
 
 
 class ConvertToGif(desc.CommandLineNode):
-    category = "Video Utils"
-    documentation = """This standalone node converts an input video or sequence of images into a GIF with the specified characteristics using FFMPEG."""
+    """This standalone node converts an input video or sequence of images into a GIF with the specified characteristics using FFMPEG."""
+
+    category = "Video"
 
     inputs = [
         desc.BoolParam(
@@ -24,33 +25,28 @@ class ConvertToGif(desc.CommandLineNode):
         ),
         desc.BoolParam(
             name="optimizeCompression",
-            label="Optimize Compression",
             description="Select if the conversion to GIF needs to be as compressed as possible. The resulting GIF's size will be smaller, but there might be some impact "
                         "on the final result.",
             value=False,
         ),
         desc.File(
             name="inputFiles",
-            label="Input Files",
             description="Input files to convert into a GIF. It can be a video or a list of images, with or without a pattern.",
             value="",
         ),
         desc.StringParam(
             name="outputName",
-            label="Output Name",
             description="Filename of the output GIF.",
             value="output.gif",
         ),
         desc.IntParam(
             name="framerate",
-            label="Framerate",
             description="Framerate for the output GIF.",
             value=10,
             range=(1, 100, 1),
         ),
         desc.StringParam(
             name="outputSize",
-            label="Output Size",
             description="Size of the output GIF, written as \"width:height\" (e.g. 320:200). Setting either width or height to -1 will preserve the aspect ratio.\n"
                         "For no rescale to be applied, set the size to \"-1:-1\".",
             value="320:-1",

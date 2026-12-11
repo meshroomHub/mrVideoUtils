@@ -7,18 +7,14 @@ from meshroom.core import desc
 
 
 class ConvertVideoToSeq(desc.CommandLineNode):
-    commandLine = "ffmpeg -y -i {videoFileValue} {outputFolderValue}/{patternValue}"
-    gpu = desc.Level.NONE
+    """Extract frames from a video."""
 
-    category = "Video Utils"
-    documentation = """
-Extract frames from a video.
-"""
+    category = "Video"
+    commandLine = "ffmpeg -y -i {videoFileValue} {outputFolderValue}/{patternValue}"
 
     inputs = [
         desc.File(
             name="videoFile",
-            label="Video File",
             description="Video file to extract the frames from.",
             value="",
         ),
@@ -33,13 +29,11 @@ Extract frames from a video.
     outputs=[
         desc.File(
             name="outputFolder",
-            label="Output Folder",
             description="Folder where to save the frames.",
             value="{nodeCacheFolder}/frames",
         ),
         desc.File(
             name="outputSequence",
-            label="Output Sequence",
             description="Output image sequence.",
             value="{nodeCacheFolder}/frames/*",
             semantic="sequence",

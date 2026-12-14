@@ -182,19 +182,53 @@ class ConvertToVideo(desc.CommandLineNode):
         else:
             height = "480"
 
-        # Set the pixel ratio if needed
-        if chunk.node.attribute("pixelRatio").value != 1.0:
+        # Set the pixel ratio if needed: the width is stretched by the ratio while the height is computed from the
+        # unstretched width (an automatic height would otherwise follow the stretched width and cancel the ratio).
+        # Stretched widths are rounded down to even values for libx264.
+        pixelRatio = chunk.node.attribute("pixelRatio").value
+        if pixelRatio != 1.0:
             if width == "-1":
-                width = "ceil(iw/2)*2*" + str(chunk.node.attribute("pixelRatio").value)
-                height = "ceil(ih/2)*2"
+                if height == "-1":
+                    baseWidth = "iw"
+                    height = "trunc(ih/2)*2"
+                else:
+                    baseWidth = height + "*iw/ih"
+                width = "trunc(" + baseWidth + "*" + str(pixelRatio) + "/2)*2"
             else:
-                width = str(int(width) * chunk.node.attribute("pixelRatio").value)
+                if height == "-1":
+                    height = "trunc(" + width + "*ih/iw/2)*2"
+                width = str(int(int(width) * pixelRatio / 2) * 2)
+
+        # libx264 requires even dimensions: "-2" keeps the aspect ratio like "-1" but rounds to an even value.
+        # If no rescale is requested at all ("-1:-1"), still round the input size down to even values.
+        if width == "-1" and height == "-1":
+            width, height = "trunc(iw/2)*2", "trunc(ih/2)*2"
+        else:
+            width = "-2" if width == "-1" else width
+            height = "-2" if height == "-1" else height
 
         # Set the final size with the computed width and height
         size = width + ":" + height
 
-        self.commandLine = "ffmpeg -y" + isExr + patternType + "-i " + inputValue + compression + \
-                           " -c:v libx264 -level 42 -framerate " + fps + " -vf scale=" + size + \
+        # The scale filter adjusts the sample aspect ratio to preserve the input's display aspect ratio, which
+        # would make players squeeze the stretched width back: force square pixels when a pixel ratio is applied
+        if pixelRatio != 1.0:
+            size += ",setsar=1"
+
+        # For image sequences, "-framerate" is an input option and must precede "-i".
+        # Video demuxers do not accept it, so use the output option "-r" instead.
+        inputFps = " "
+        outputFps = " "
+        if chunk.node.attribute("isVideo").value:
+            outputFps = " -r " + str(fps) + " "
+        else:
+            inputFps = " -framerate " + str(fps) + " "
+
+        # Quote the input so the shell does not expand the glob pattern itself (ffmpeg would then take
+        # every file after the first one as an output and overwrite it), and quote the filter since
+        # it may contain shell-special characters.
+        self.commandLine = "ffmpeg -y" + isExr + patternType + inputFps + "-i \"" + inputValue + "\"" + \
+                           compression + " -c:v libx264 -level 42" + outputFps + "-vf \"scale=" + size + "\"" + \
                            " {outputVideoValue}"
 
         desc.CommandLineNode.processChunk(self, chunk)

@@ -165,14 +165,8 @@ class ConvertToVideo(desc.CommandLineNode):
         height = "-1"
         resolution = chunk.node.attribute("compressionOptions.resolutionFps").value
 
-        # Set the resolution and framerate based on the predetermined settings. If the options to override the size
-        # and/or framerate are enabled, use those custom values over the standard ones
-        if chunk.node.attribute("customResFps.customSize.outputSize").enabled or chunk.node.attribute("customResFps.customFramerate.framerate").enabled:
-            if chunk.node.attribute("customResFps.customSize.outputSize").enabled:
-                width, height = chunk.node.attribute("customResFps.customSize.outputSize").value.split(":")
-            if chunk.node.attribute("customResFps.customFramerate.framerate").enabled:
-                fps = chunk.node.attribute("customResFps.customFramerate.framerate").value
-        elif resolution == "1080p30":
+        # Set the resolution and framerate based on the predetermined settings
+        if resolution == "1080p30":
             height = "1080"
         elif resolution == "720p30":
             height = "720"
@@ -181,6 +175,14 @@ class ConvertToVideo(desc.CommandLineNode):
             fps = "25"
         else:
             height = "480"
+
+        # If the options to override the size and/or framerate are enabled, use those custom values over the
+        # predetermined ones. Each override only replaces its own value: overriding the framerate alone must keep
+        # the preset size, otherwise the video is generated at the full input resolution
+        if chunk.node.attribute("customResFps.customSize.outputSize").enabled:
+            width, height = chunk.node.attribute("customResFps.customSize.outputSize").value.split(":")
+        if chunk.node.attribute("customResFps.customFramerate.framerate").enabled:
+            fps = chunk.node.attribute("customResFps.customFramerate.framerate").value
 
         # Set the pixel ratio if needed: the width is stretched by the ratio while the height is computed from the
         # unstretched width (an automatic height would otherwise follow the stretched width and cancel the ratio).

@@ -4,7 +4,7 @@ from meshroom.core import desc
 
 from meshroom.core.utils import VERBOSE_LEVEL
 
-class GenerateVideo(desc.CommandLineNode):
+class GenerateVideoFromSfM(desc.CommandLineNode):
     """Generate a video from an SfMData ordered by frameId."""
 
     category = "Video"

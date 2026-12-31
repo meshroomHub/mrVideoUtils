@@ -2,6 +2,8 @@ __version__ = "2.0"
 
 from meshroom.core import desc
 
+from .ffmpegUtils import ffmpegExecutable, globInput
+
 
 class ConvertToGif(desc.CommandLineNode):
     """This node converts an input sequence of images or a video into a GIF with the specified characteristics using FFMPEG."""
@@ -120,11 +122,6 @@ class ConvertToGif(desc.CommandLineNode):
         if chunk.node.attribute("inputExtension").enabled and chunk.node.attribute("inputExtension").value != "":
             inputValue = "{inputFilesValue}/*.{inputExtensionValue}"
 
-        # If the input is not a video, use the pattern_type option
-        patternType = " "
-        if not chunk.node.attribute("isVideo").value:
-            patternType = " -pattern_type glob "
-
         # If the input files are .exr files, a specific option must be applied to get correct colors
         isExr = " "
         if chunk.node.attribute("inputExtension").enabled and chunk.node.attribute("inputExtension").value == "exr":
@@ -180,18 +177,16 @@ class ConvertToGif(desc.CommandLineNode):
         # palette gives a much lower quality without producing smaller files
         filters += ",split[s0][s1];[s0]palettegen[p];[s1][p]paletteuse"
 
-        # For image sequences, "-framerate" is an input option and must precede "-i" (the fps filter would drop
+        # For image sequences, the framerate is an input option and must precede "-i" (the fps filter would drop
         # frames from the default 25 fps input instead). Video demuxers do not accept it, so use the fps filter.
-        inputFps = " "
+        # Quote the paths since they may contain spaces, and the filters since they may contain special characters.
         if chunk.node.attribute("isVideo").value:
             filters = "fps=" + str(fps) + "," + filters
+            inputOptions = "-i \"" + inputValue + "\""
         else:
-            inputFps = " -framerate " + str(fps) + " "
+            inputOptions = globInput(chunk, inputValue, fps)
 
-        # Quote the input so the shell does not expand the glob pattern itself (ffmpeg would then take
-        # every file after the first one as an output and overwrite it), and quote the filters since
-        # they may contain shell-special characters.
-        self.commandLine = "ffmpeg -y" + isExr + patternType + inputFps + "-i \"" + inputValue + "\"" + \
-                           " -filter_complex \"" + filters + "\" {outputGifValue}"
+        self.commandLine = ffmpegExecutable() + " -y" + isExr + inputOptions + \
+                           " -filter_complex \"" + filters + "\" \"{outputGifValue}\""
 
         desc.CommandLineNode.processChunk(self, chunk)

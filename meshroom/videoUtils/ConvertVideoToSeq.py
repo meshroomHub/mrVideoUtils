@@ -5,12 +5,13 @@ import logging
 from pathlib import Path
 from meshroom.core import desc
 
+from .ffmpegUtils import ffmpegExecutable
+
 
 class ConvertVideoToSeq(desc.CommandLineNode):
     """Extract frames from a video."""
 
     category = "Video"
-    commandLine = "ffmpeg -y -i {videoFileValue} {outputFolderValue}/{patternValue}"
 
     inputs = [
         desc.File(
@@ -46,4 +47,5 @@ class ConvertVideoToSeq(desc.CommandLineNode):
         logging.warning('Convert video to seq folder: {}'.format(folder))
         if not os.path.exists(folder):
             os.makedirs(folder)
+        self.commandLine = ffmpegExecutable() + ' -y -i "{videoFileValue}" "{outputFolderValue}/{patternValue}"'
         desc.CommandLineNode.processChunk(self, chunk)

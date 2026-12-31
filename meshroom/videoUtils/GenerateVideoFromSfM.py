@@ -4,6 +4,8 @@ from meshroom.core import desc
 
 from meshroom.core.utils import VERBOSE_LEVEL
 
+from .ffmpegUtils import concatInput, ffmpegExecutable
+
 class GenerateVideoFromSfM(desc.CommandLineNode):
     """Generate a video from an SfMData ordered by frameId."""
 
@@ -47,6 +49,7 @@ class GenerateVideoFromSfM(desc.CommandLineNode):
     def processChunk(self, chunk):
         from pathlib import Path
         import shutil
+        import sys
 
         import logging
         logging.getLogger().setLevel(chunk.node.verboseLevel.value.upper())
@@ -91,6 +94,10 @@ class GenerateVideoFromSfM(desc.CommandLineNode):
                 logging.error("Multiple image types found.")
                 raise RuntimeError()
 
+            # Creating symbolic links requires specific privileges on Windows: use a list of images instead
+            if sys.platform == "win32":
+                continue
+
             # Create a link using a sequential order
             link = intermediate_directory / f"{pos:012d}{suffix}"
 
@@ -102,5 +109,12 @@ class GenerateVideoFromSfM(desc.CommandLineNode):
             link.symlink_to(target)
             pos = pos + 1
 
-        self.commandLine = f"ffmpeg -y -framerate {chunk.node.framerate.value} -start_number 0 -i {intermediate_directory}/%012d{suffix}  -vf \"scale=trunc(iw/2)*2:trunc(ih/2)*2\" -c:v libx264 -pix_fmt yuv420p {chunk.node.outputVideo.value}"
+        framerate = chunk.node.framerate.value
+        if sys.platform == "win32":
+            inputOptions = concatInput(viewsPerFrameId.values(), framerate, intermediate_directory / "images.ffconcat")
+        else:
+            inputOptions = f'-framerate {framerate} -start_number 0 -i "{intermediate_directory}/%012d{suffix}"'
+
+        self.commandLine = f'{ffmpegExecutable()} -y {inputOptions} -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" ' \
+                           f'-c:v libx264 -pix_fmt yuv420p "{chunk.node.outputVideo.value}"'
         desc.CommandLineNode.processChunk(self, chunk)

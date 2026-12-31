@@ -3,6 +3,8 @@ __version__ = "1.0"
 from meshroom.core import desc
 from meshroom.core.desc.validators import success, error
 
+from .ffmpegUtils import ffmpegExecutable, globInput
+
 
 class ConvertToVideo(desc.CommandLineNode):
     """This node converts an input sequence of images or a video into a video that may or may not be compressed with the specified characteristics using FFMPEG."""
@@ -140,23 +142,19 @@ class ConvertToVideo(desc.CommandLineNode):
         if chunk.node.attribute("inputExtension").enabled and chunk.node.attribute("inputExtension").value != "":
             inputValue = "{inputFilesValue}/*.{inputExtensionValue}"
 
-        # If the input is not a video, use the pattern_type option
-        patternType = " "
-        if not chunk.node.attribute("isVideo").value:
-            patternType = " -pattern_type glob "
-
         # If the input files are .exr files, a specific option must be applied to get correct colors
         isExr = " "
         if chunk.node.attribute("inputExtension").enabled and chunk.node.attribute("inputExtension").value == "exr":
             isExr = " -apply_trc iec61966_2_1 "
 
-        # Depending on the compression type, use the corresponding FFMPEG profiles
+        # Depending on the compression type, use the corresponding FFMPEG profiles. The "main" profile only supports
+        # the yuv420p pixel format: convert the inputs that use another one (e.g. .png images)
         compression = " "
         compressionType = chunk.node.attribute("compressionOptions.compressionType").value
         if compressionType == "fast":
-            compression = " -profile:v main -preset fast -movflags +faststart "
+            compression = " -profile:v main -pix_fmt yuv420p -preset fast -movflags +faststart "
         elif compressionType == "veryfast":
-            compression = " -profile:v main -preset veryfast -movflags +faststart "
+            compression = " -profile:v main -pix_fmt yuv420p -preset veryfast -movflags +faststart "
 
         # Initialize the resolution and framerate for the output
         size = ""
@@ -217,21 +215,19 @@ class ConvertToVideo(desc.CommandLineNode):
         if pixelRatio != 1.0:
             size += ",setsar=1"
 
-        # For image sequences, "-framerate" is an input option and must precede "-i".
+        # For image sequences, the framerate is an input option and must precede "-i".
         # Video demuxers do not accept it, so use the output option "-r" instead.
-        inputFps = " "
+        # Quote the paths since they may contain spaces, and the filter since it may contain special characters.
         outputFps = " "
         if chunk.node.attribute("isVideo").value:
             outputFps = " -r " + str(fps) + " "
+            inputOptions = "-i \"" + inputValue + "\""
         else:
-            inputFps = " -framerate " + str(fps) + " "
+            inputOptions = globInput(chunk, inputValue, fps)
 
-        # Quote the input so the shell does not expand the glob pattern itself (ffmpeg would then take
-        # every file after the first one as an output and overwrite it), and quote the filter since
-        # it may contain shell-special characters.
-        self.commandLine = "ffmpeg -y" + isExr + patternType + inputFps + "-i \"" + inputValue + "\"" + \
+        self.commandLine = ffmpegExecutable() + " -y" + isExr + inputOptions + \
                            compression + " -c:v libx264 -level 42" + outputFps + "-vf \"scale=" + size + "\"" + \
-                           " {outputVideoValue}"
+                           " \"{outputVideoValue}\""
 
         desc.CommandLineNode.processChunk(self, chunk)
 
